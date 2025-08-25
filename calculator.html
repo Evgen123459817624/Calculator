@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+</head>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #bfbfbf;
+        font-family: Arial, sans-serif;
+    }
+
+    table.background {
+        /* border-collapse: collapse; */
+        background-color: #2e2e2e;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.4);
+        overflow: hidden;
+        border-spacing: 5px 5px;
+        padding: 10px;
+    }
+
+    tbody td {
+        width: 60px;
+        height: 60px;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 1.5em;
+        cursor: pointer;
+        transition: 0.2s, transform 0.1s;
+        user-select: none;
+        border-radius: 50%;
+    }
+
+    tbody td:hover {
+        background-color: #444;
+    }
+
+    tbody td:active {
+        transform: scale(0.95);
+    }
+
+    .number {
+        background-color: #3c3c3c;
+        color: #fff;
+    }
+
+    .operator {
+        background-color: #ff9500;
+        color: #fff;
+    }
+
+    .operator:hover {
+        background-color: #e08b00;
+    }
+
+    .clear {
+        background-color: #ff3b30;
+        color: white;
+    }
+
+    .clear:hover {
+        background-color: #d82b20;
+    }
+
+    #result-label {
+        height: 100px;
+        color: white;
+        font-size: 2em;
+        text-align: right;
+        padding-right: 15px;
+        border-bottom: 1px solid #555;
+        border-radius: 0%;
+        vertical-align: top;
+    }
+
+    #last-label {
+        height: 50px;
+        color: rgba(204, 204, 204, 0.524);
+        font-size: 1em;
+        text-align: right;
+        padding-right: 15px;
+        border-radius: 0%;
+    }
+</style>
+
+
+</style>
+
+<body>
+    <div class="wrapper">
+        <table class="background">
+            <thead>
+                <tr><td id="last-label" colspan="4"></td></tr>
+                <tr><td id="result-label" colspan="4"></td></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="clear">C</td>
+                    <td class="clear">↩</td>
+                    <td class="operator special_op">()</td>
+                    <td class="operator basic_op">/</td>
+                </tr>
+                <tr>
+                    <td class="number">7</td>
+                    <td class="number">8</td>
+                    <td class="number">9</td>
+                    <td class="operator basic_op">*</td>
+                </tr>
+                <tr>
+                    <td class="number">4</td>
+                    <td class="number">5</td>
+                    <td class="number">6</td>
+                    <td class="operator basic_op">-</td>
+                </tr>
+                <tr>
+                    <td class="number">1</td>
+                    <td class="number">2</td>
+                    <td class="number">3</td>
+                    <td class="operator basic_op">+</td>
+                </tr>
+                <tr>
+                    <td class="operator special_op">+/-</td>
+                    <td class="number">0</td>
+                    <td class="operator basic_op">.</td>
+                    <td class="operator special_op">=</td>
+                </tr>                
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+
+        //global variables
+        let ECUATION_STRING = "";
+        let NR_BRACKETS = 0;
+        let ARRAY = new Array();
+
+
+        //showing the string
+        function show_string(str) {
+            document.getElementById("result-label").textContent = str;
+        }
+
+        //showinf the last string
+        function show_last_string(str) {
+            document.getElementById("last-label").textContent = str;
+        }
+
+        //adding to the array
+        function build_array() {
+            ARRAY = [];
+            let i = 0;
+            while (i < ECUATION_STRING.length) {
+                let number = "";
+                while (i < ECUATION_STRING.length && (ECUATION_STRING[i] >= '0' && ECUATION_STRING[i] <= '9') || ECUATION_STRING[i] === "." || ECUATION_STRING[i] === "-" && ECUATION_STRING[i+1] !== "(" && (i === 0 || ECUATION_STRING[i-1] === "(")) {
+                    number += ECUATION_STRING[i];
+                    i++;
+                }
+                if (number !== "") {
+                    ARRAY.push(Number(number));
+                }
+
+                if (i < ECUATION_STRING.length) {
+                    let char = ECUATION_STRING[i];
+                    if ("+-*/()".includes(char)) {
+                        ARRAY.push(char);
+                    }
+                    i++;
+                }
+            }
+        }
+
+
+        //solve the string
+        function solve_string() {
+            // Helper function for operator
+            function apply_operator(op, b, a) {
+                switch(op) {
+                    case '+': return a + b;
+                    case '-': return a - b;
+                    case '*': return a * b;
+                    case '/': return a / b;
+                    default: return 0;
+                }
+            }
+
+            // Operator precedence
+            function precedence(op) {
+                if (op === '+' || op === '-') return 1;
+                if (op === '*' || op === '/') return 2;
+                return 0;
+            }
+
+            // Evaluate the ARRAY using two stacks (shunting-yard-like)
+            let values = [];
+            let ops = [];
+
+            for (let i = 0; i < ARRAY.length; i++) {
+                let token = ARRAY[i];
+
+                if (typeof token === "number") {
+                    values.push(token);
+                } else if (token === "(") {
+                    ops.push(token);
+                } else if (token === ")") {
+                    while (ops.length && ops[ops.length - 1] !== "(") {
+                        values.push(apply_operator(ops.pop(), values.pop(), values.pop()));
+                    }
+                    ops.pop(); // Remove the "("
+                } else if ("+-*/".includes(token)) {
+                    while (ops.length && precedence(ops[ops.length - 1]) >= precedence(token)) {
+                        values.push(apply_operator(ops.pop(), values.pop(), values.pop()));
+                    }
+                    ops.push(token);
+                }
+            }
+
+            while (ops.length) {
+                values.push(apply_operator(ops.pop(), values.pop(), values.pop()));
+            }
+
+            return values[0];
+        }
+
+        //numbers event listener
+        let numbers = document.getElementsByClassName("number");
+
+        Array.from(numbers).forEach(element => {
+            element.addEventListener("click", function() {
+                ECUATION_STRING += element.textContent;
+                show_string(ECUATION_STRING);
+                show_last_string();
+            });
+        });
+
+        //basic operators event listeners
+        let operators = document.getElementsByClassName("basic_op");
+
+        Array.from(operators).forEach(element => {
+            element.addEventListener("click", function() {
+                ECUATION_STRING += element.textContent;
+                show_string(ECUATION_STRING);
+            })
+        });
+
+        //delete operators event listeners
+        let delete_op = document.getElementsByClassName("clear");
+
+        Array.from(delete_op).forEach(element => {
+            element.addEventListener("click", function() {
+                if(element.textContent === "C") {
+                    ECUATION_STRING = "";
+                    NR_BRACKETS = 0;
+                } 
+                else {
+                    ECUATION_STRING = ECUATION_STRING.slice(0,-1);
+                    if(ECUATION_STRING.slice(-1) === ".") {
+                        ECUATION_STRING = ECUATION_STRING.slice(0,-1);
+                    }
+                }
+                show_string(ECUATION_STRING);
+                show_last_string();
+            })
+        });
+
+
+        //special operators event listeners
+        let special_op = document.getElementsByClassName("special_op");
+
+        Array.from(special_op).forEach(element => {
+            element.addEventListener("click", function() {
+                if(element.textContent === "()") {
+                    if((ECUATION_STRING.slice(-1) >= 0 || ECUATION_STRING.slice(-1) <= 9 || ECUATION_STRING.slice(-1) === ".") && NR_BRACKETS % 2 === 0) {
+                        ECUATION_STRING += "*";
+                    }
+                    if(NR_BRACKETS % 2 === 0) ECUATION_STRING += "(";
+                    else ECUATION_STRING += ")";
+                    NR_BRACKETS++;
+                    show_string(ECUATION_STRING);
+                } 
+                else if (element.textContent === "=") {
+                    build_array();
+                    show_last_string(ECUATION_STRING);
+                    ECUATION_STRING = solve_string(0).toString();
+                    show_string(Math.floor(Number(ECUATION_STRING)*10000)/10000);
+                    NR_BRACKETS = 0;
+                } 
+                else if(element.textContent === "+/-") {
+                    change_sign();
+                    show_string(ECUATION_STRING);
+                }
+            })
+        });
+        
+
+    </script>
+</body>
+</html>

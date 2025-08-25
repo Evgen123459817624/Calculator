@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To do app</title>
+</head>
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 16px;
+    }
+
+    table {
+        width: 90%;
+        margin: 0 auto;
+        margin-top: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        border-collapse: collapse;
+    }
+
+    thead {
+        background-color: #79b1ff;
+        color: white;
+    }
+
+    th, td {
+        padding: 14px 18px;
+        text-align: left;
+    }
+
+    tbody tr:hover {
+        background-color: #eef2ff;
+    }
+
+    th {
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    td {
+        font-size: 0.95rem;
+        color: #333;
+    }
+
+    button.delete-btn {
+        background-color: #ef4444;
+        border: none;
+        color: white;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        justify-self: center;
+        display: flex;
+    }
+
+    button.delete-btn:hover {
+        background-color: #dc2626;
+    }
+
+    .add-to-do {
+        color: white;
+        background-color: #707070;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        border: 0;
+        font-size: 28px;
+        position: fixed;
+        right: 50px;
+        bottom: 50px;
+        cursor: pointer;
+    }
+
+    .add-to-do:hover {
+        background-color: #818181;
+    }
+
+    .coll1 {
+        width: 10%;
+    }
+
+    .coll2 {
+        width: 40%;
+    }
+
+    .coll3 {
+        width: 30%;
+    }
+
+    .coll4 {
+        width: 10%;
+    }
+
+    .pop-up {
+        width: 500px;
+        height: max-content;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: none;
+        flex-direction: column;
+        row-gap: 10px;
+        z-index: 1000;
+        background-color: white;
+    }
+
+    textarea {
+        resize: vertical;
+        max-height: 200px;
+        min-height: 60px;
+    }
+
+    .pop-up-enter {
+        height: 30px;
+        border-radius: 15px;
+        background-color: #6c6c6c;
+        border: 0;
+        color: white;
+        margin-top: 10px;
+        cursor: pointer;
+    }
+
+    .pop-up-enter:hover {
+        background-color: #797979;
+    }
+
+    .exit-pop-up {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        border: 1px gray solid;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    .exit-pop-up:hover {
+        background-color: #c2c2c2;
+    }
+    
+    .no-insertions {
+        text-align: center;
+    }
+
+    .overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: none;
+        z-index: 999; 
+    }
+
+</style>
+
+<body>
+    <table>
+        <thead>
+            <tr>
+            <th class="coll1">Nr</th>
+            <th class="coll2">What I have to do</th>
+            <th class="coll3">Deadline</th>
+            <th class="coll4">Eliminate</th>
+            </tr>
+        </thead>
+        <tbody>
+            
+            <!-- More rows added via JS -->
+        </tbody>
+    </table>
+
+    <button class="add-to-do" onclick="open_pop_up()">+</button>
+
+    <div class="overlay"></div>
+
+    <div class="pop-up">
+        <button class="exit-pop-up" onclick="close_pop_up()">×</button>
+        <span>What do you have to do</span>
+        <textarea name="" id="description"></textarea>
+        <span>What is your deadline</span>
+        <input type="date" class="date-deadline">
+        <button class="pop-up-enter">Enter</button>
+    </div>
+
+    <script>
+
+        function open_pop_up() {
+            document.getElementsByClassName("pop-up")[0].style.display = "flex";
+            document.getElementsByClassName("overlay")[0].style.display = "block";
+
+            document.getElementById("description").value = "";
+            document.getElementsByClassName("date-deadline")[0].value = "";
+
+            document.getElementById("description").focus();
+
+            document.getElementsByClassName("pop-up-enter")[0].onclick = () => add_to_do(localStorage.getItem("to_do_list").length);
+
+        }
+
+        function close_pop_up() {
+            document.getElementsByClassName("pop-up")[0].style.display = "none";
+            document.getElementsByClassName("overlay")[0].style.display = "none";
+        }
+
+        function add_to_do(i) {
+            let description = document.getElementById("description").value;
+            let date = document.getElementsByClassName("date-deadline")[0].value;
+            let newToDo = { description: description, date: date };
+            let toDoList = JSON.parse(localStorage.getItem("to_do_list")) || [];
+
+            if (description.trim() === "") {
+                alert("Please enter a task description.");
+                return;
+            }
+
+
+            if (i < toDoList.length) {
+                // update 
+                toDoList[i] = newToDo;
+            } else {
+                // add new
+                toDoList.push(newToDo);
+            }
+
+            localStorage.setItem("to_do_list", JSON.stringify(toDoList));
+            close_pop_up();
+            update_table();
+        }
+
+
+        function update_table() {
+            let tbody = document.getElementsByTagName("tbody")[0];
+            let toDoList = JSON.parse(localStorage.getItem("to_do_list")) || [];
+            
+            let tableHTML = "";
+
+            
+            if(toDoList.length === 0) {
+                tableHTML = `<tr> <td colspan = "4" class="no-insertions"> Insert your first to-do </td> </tr>`;
+            }
+            else
+                for (let i = 0; i < toDoList.length; i++) {
+                    let updated_date = toDoList[i].date;
+                    if(updated_date === "") updated_date = "deadline not set";
+                    tableHTML += `
+                        <tr onclick="update_row(${i})">
+                            <td>${i + 1}</td>
+                            <td>${toDoList[i].description}</td>
+                            <td>${updated_date}</td>
+                            <td>
+                                <button class="delete-btn" onclick="event.stopPropagation(); delete_to_do(${i});">×</button>
+                            </td>
+
+                        </tr>
+                    `;
+                }
+
+            tbody.innerHTML = tableHTML;
+        }
+
+        window.onload = function() {
+            update_table();
+        };
+
+        function update_row(i) {
+            document.getElementsByClassName("pop-up")[0].style.display = "flex";
+            
+            let toDoItem = JSON.parse(localStorage.getItem("to_do_list"))[i] || [];
+            document.getElementById("description").value = toDoItem.description;
+            document.getElementsByClassName("date-deadline")[0].value = toDoItem.date;
+
+            document.getElementsByClassName("pop-up-enter")[0].onclick = () => add_to_do(i);
+        }
+
+        function delete_to_do(i) {
+            let toDoList = JSON.parse(localStorage.getItem("to_do_list")) || [];
+            toDoList.splice(i, 1);
+            localStorage.setItem("to_do_list", JSON.stringify(toDoList));
+
+            update_table();
+        }
+ 
+
+
+    </script>
+</body>
+</html>
